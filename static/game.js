@@ -61,7 +61,11 @@ if (!host) return;
 
 const THREE = window.THREE;
 
-const THREE = window.THREE;
+if (!THREE) {
+  $("status").textContent = "Грешка при зареждане на Three.js.";
+  return;
+}
+
 const GLTFLoader = THREE.GLTFLoader;
 const SkeletonUtils = window.SkeletonUtils;
 
