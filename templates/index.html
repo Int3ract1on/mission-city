@@ -1,49 +1,152 @@
+
 <!doctype html>
 <html lang="bg">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>MISSION CITY — 3D Multiplayer Simulator</title>
   <link rel="stylesheet" href="/static/style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body>
 <div class="app">
-  <header><div class="brand"><span class="brand-mark">M</span><div><b>MISSION CITY</b><small>3D MULTIPLAYER SIMULATOR</small></div></div><div class="online"><i></i> SERVER READY</div></header>
+  <header>
+    <div class="brand">
+      <span class="brand-mark">M</span>
+      <div>
+        <b>MISSION CITY</b>
+        <small>3D MULTIPLAYER SIMULATOR</small>
+      </div>
+    </div>
+    <div class="online"><i></i> SERVER READY</div>
+  </header>
+
   <main>
     <section class="hero-panel">
-      <div class="intro"><span class="eyebrow">YOUR WORLD. YOUR MISSIONS.</span><h1>Влез в играта.<br><em>Изпълни мисията.</em></h1><p>Избери герой, режим и създай стая за приятелите си. Изследвайте 3D света заедно.</p></div>
+      <div class="intro">
+        <span class="eyebrow">YOUR WORLD. YOUR MISSIONS.</span>
+        <h1>Влез в играта.<br><em>Изпълни мисията.</em></h1>
+        <p>Избери герой, режим и създай стая за приятелите си. Изследвайте 3D света заедно.</p>
+      </div>
+
       <div class="setup">
-        <label>ИМЕ НА ИГРАЧА<input id="playerName" maxlength="16" value="Player" placeholder="Твоето име"></label>
-        <label>ИЗБЕРИ ГЕРОЙ<select id="heroSelect"></select></label>
-        <div class="hero-preview"><div class="mini-figure" id="miniFigure"><span></span></div><div><b id="heroName">Nova</b><small id="heroRole">Explorer</small></div></div>
-        <label>РЕЖИМ НА ИГРА<select id="modeSelect"></select></label>
-        <div class="actions"><button id="createBtn" class="primary">СЪЗДАЙ СТАЯ</button></div>
-        <div class="join-row"><input id="roomCode" maxlength="5" placeholder="КОД НА СТАЯТА"><button id="joinBtn" class="secondary">ПРИСЪЕДИНИ СЕ</button></div>
+        <label>ИМЕ НА ИГРАЧА
+          <input id="playerName" maxlength="16" value="Player" placeholder="Твоето име">
+        </label>
+
+        <label>ИЗБЕРИ ГЕРОЙ
+          <select id="heroSelect"></select>
+        </label>
+
+        <div class="hero-preview">
+          <div class="mini-figure" id="miniFigure"><span></span></div>
+          <div>
+            <b id="heroName">Nova</b>
+            <small id="heroRole">Explorer</small>
+          </div>
+        </div>
+
+        <label>РЕЖИМ НА ИГРА
+          <select id="modeSelect"></select>
+        </label>
+
+        <div class="actions">
+          <button id="createBtn" class="primary">СЪЗДАЙ СТАЯ</button>
+        </div>
+
+        <div class="join-row">
+          <input id="roomCode" maxlength="5" placeholder="КОД НА СТАЯТА">
+          <button id="joinBtn" class="secondary">ПРИСЪЕДИНИ СЕ</button>
+        </div>
+
         <p class="hint" id="status">Избери герой и създай стая или въведи код.</p>
       </div>
     </section>
+
     <section class="game-layout">
       <div class="game-wrap">
-        <div class="game-top"><div><span class="eyebrow">LIVE WORLD</span><b>MISSION CITY / ZONE 01</b></div><div class="pill" id="roomPill">NOT CONNECTED</div></div>
+        <div class="game-top">
+          <div>
+            <span class="eyebrow">LIVE WORLD</span>
+            <b>MISSION CITY / ZONE 01</b>
+          </div>
+          <div class="pill" id="roomPill">NOT CONNECTED</div>
+        </div>
+
         <div id="gameCanvas"></div>
-        <div class="controls-hint">WASD / Стрелки — движение · Докосни екрана с виртуалния джойстик на телефон</div>
-        <div class="mobile-controls"><button data-dir="up">▲</button><div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div></div>
+
+        <div class="controls-hint">
+          WASD / Стрелки — движение · Докосни екрана с виртуалния джойстик на телефон
+        </div>
+
+        <div class="mobile-controls">
+          <button data-dir="up">▲</button>
+          <div>
+            <button data-dir="left">◀</button>
+            <button data-dir="down">▼</button>
+            <button data-dir="right">▶</button>
+          </div>
+        </div>
       </div>
+
       <aside class="side-panel">
-        <div class="panel-block"><span class="eyebrow">ACTIVE MISSION</span><h3 id="missionTitle">Няма активна мисия</h3><p id="missionDesc">Създай или влез в стая, за да започнеш.</p><div class="reward">★ Награда: <b id="reward">—</b></div><button id="completeBtn" class="primary full" disabled>ЗАВЪРШИ МИСИЯТА</button></div>
-        <div class="panel-block"><span class="eyebrow">PLAYERS IN ROOM</span><div id="playersList" class="players"><p class="muted">Няма играчи.</p></div></div>
-        <div class="panel-block"><span class="eyebrow">MISSION MODES</span><div id="modeCards" class="mode-cards"></div></div>
+        <div class="panel-block">
+          <span class="eyebrow">ACTIVE MISSION</span>
+          <h3 id="missionTitle">Няма активна мисия</h3>
+          <p id="missionDesc">Създай или влез в стая, за да започнеш.</p>
+          <div class="reward">★ Награда: <b id="reward">—</b></div>
+          <button id="completeBtn" class="primary full" disabled>ЗАВЪРШИ МИСИЯТА</button>
+        </div>
+
+        <div class="panel-block">
+          <span class="eyebrow">PLAYERS IN ROOM</span>
+          <div id="playersList" class="players">
+            <p class="muted">Няма играчи.</p>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <span class="eyebrow">MISSION MODES</span>
+          <div id="modeCards" class="mode-cards"></div>
+        </div>
       </aside>
     </section>
-    <footer>MISSION CITY <span>Prototype v1.0 · Built with Python + Three.js</span></footer>
+
+    <footer>
+      MISSION CITY
+      <span>Prototype v1.0 · Built with Python + Three.js</span>
+    </footer>
   </main>
 </div>
+
 <script>
 window.GAME_DATA = {
   heroes: {{ heroes|tojson }},
   modes: {{ modes|tojson }}
 };
 </script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-<script src="/static/game.js"></script>
-</body></html>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+window.THREE = THREE;
+window.THREE.GLTFLoader = GLTFLoader;
+
+const gameScript = document.createElement("script");
+gameScript.src = "/static/game.js";
+document.body.appendChild(gameScript);
+</script>
+
+</body>
+</html>
