@@ -13,7 +13,7 @@ lock = Lock()
 HEROES = [
     {"id": i, "name": name, "role": role, "color": color, "speed": speed}
     for i, (name, role, color, speed) in enumerate([
-        ("Nova", "Explorer", "#55d6ff", 1.10), ("Blaze", "Racer", "#ff554f", 1.20),
+        ("Тест", "Explorer", "#55d6ff", 1.10), ("Blaze", "Racer", "#ff554f", 1.20),
         ("Pixel", "Engineer", "#a78bfa", 1.00), ("Atlas", "Builder", "#f59e0b", .95),
         ("Luna", "Medic", "#f9a8d4", 1.00), ("Rex", "Guard", "#94a3b8", 1.05),
         ("Echo", "Scout", "#34d399", 1.15), ("Zed", "Pilot", "#facc15", 1.15),
