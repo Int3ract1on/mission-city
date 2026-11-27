@@ -51,21 +51,34 @@ MISSION_TEMPLATES = {
 
 rooms = {}
 
+
 def public_room(code):
     room = rooms.get(code)
     if not room:
         return None
+
     return {
         "code": code,
         "mode": room["mode"],
         "players": [
-            {"id": p["id"], "name": p["name"], "hero": p["hero"], "x": p["x"], "z": p["z"], "color": p["color"]}
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "hero": p["hero"],
+                "hero_id": p["hero_id"],
+                "role": p["role"],
+                "color": p["color"],
+                "speed": p["speed"],
+                "x": p["x"],
+                "z": p["z"]
+            }
             for p in room["players"].values()
         ],
         "mission": room["mission"],
         "completed": room["completed"],
         "started": room["started"],
     }
+
 
 @app.route("/")
 def index():
