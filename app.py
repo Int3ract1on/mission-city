@@ -111,7 +111,12 @@ def create_room(data):
 def on_join(data):
     code = str(data.get("code", "")).upper().strip()
     name = str(data.get("name", "Player"))[:16]
+    try:
     hero = int(data.get("hero", 0))
+except (TypeError, ValueError):
+    hero = 0
+
+hero = max(0, min(hero, len(HEROES) - 1))
     if not code or code not in rooms:
         emit("join_error", {"message":"Стаята не е намерена."})
         return
