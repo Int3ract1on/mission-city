@@ -1,59 +1,148 @@
+
 from flask import Flask, render_template, request, jsonify
-from flask_socketio import SocketIO, join_room, leave_room, emit
+from flask_socketio import SocketIO, join_room, emit
 from uuid import uuid4
 from threading import Lock
 import random
 import time
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "change-this-secret-before-deployment"
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
+app.config["SECRET_KEY"] = "mission-city-secret-key"
+socketio = SocketIO(
+    app,
+    cors_allowed_origins="*",
+    async_mode="threading"
+)
+
 lock = Lock()
+
+# ---------------- HEROES ----------------
 
 HEROES = [
     {"id": i, "name": name, "role": role, "color": color, "speed": speed}
     for i, (name, role, color, speed) in enumerate([
-        ("Test", "Explorer", "#55d6ff", 1.10), ("Blaze", "Racer", "#ff554f", 1.20),
-        ("Pixel", "Engineer", "#a78bfa", 1.00), ("Atlas", "Builder", "#f59e0b", .95),
-        ("Luna", "Medic", "#f9a8d4", 1.00), ("Rex", "Guard", "#94a3b8", 1.05),
-        ("Echo", "Scout", "#34d399", 1.15), ("Zed", "Pilot", "#facc15", 1.15),
-        ("Mira", "Scientist", "#c084fc", 1.00), ("Bolt", "Mechanic", "#fb923c", 1.10),
-        ("Frost", "Survivor", "#7dd3fc", 1.00), ("Vega", "Captain", "#e879f9", 1.05),
-        ("Cobra", "Tracker", "#a3e635", 1.15), ("Kite", "Courier", "#38bdf8", 1.20),
-        ("Orion", "Miner", "#d4d4d8", .95), ("Juno", "Farmer", "#86efac", 1.00),
-        ("Drift", "Driver", "#f87171", 1.20), ("Sage", "Hacker", "#4ade80", 1.05),
-        ("Titan", "Heavy", "#cbd5e1", .90), ("Skye", "Aviator", "#60a5fa", 1.15),
-        ("Ash", "Firefighter", "#f97316", 1.05), ("Iris", "Artist", "#e879f9", 1.00),
-        ("Ghost", "Infiltrator", "#a1a1aa", 1.15), ("Chief", "Leader", "#fbbf24", 1.00),
-        ("Comet", "Athlete", "#22d3ee", 1.20), ("Dune", "Nomad", "#d6a77a", 1.00),
-        ("Storm", "Rescue", "#818cf8", 1.10), ("Chip", "Inventor", "#2dd4bf", 1.00),
-        ("Raven", "Detective", "#64748b", 1.05), ("Sunny", "Helper", "#fde047", 1.00),
+        ("Nova", "Explorer", "#55d6ff", 1.10),
+        ("Blaze", "Racer", "#ff554f", 1.20),
+        ("Pixel", "Engineer", "#a78bfa", 1.00),
+        ("Atlas", "Builder", "#f59e0b", .95),
+        ("Luna", "Medic", "#f9a8d4", 1.00),
+        ("Rex", "Guard", "#94a3b8", 1.05),
+        ("Echo", "Scout", "#34d399", 1.15),
+        ("Zed", "Pilot", "#facc15", 1.15),
+        ("Mira", "Scientist", "#c084fc", 1.00),
+        ("Bolt", "Mechanic", "#fb923c", 1.10),
+        ("Frost", "Survivor", "#7dd3fc", 1.00),
+        ("Vega", "Captain", "#e879f9", 1.05),
+        ("Cobra", "Tracker", "#a3e635", 1.15),
+        ("Kite", "Courier", "#38bdf8", 1.20),
+        ("Orion", "Miner", "#d4d4d8", .95),
+        ("Juno", "Farmer", "#86efac", 1.00),
+        ("Drift", "Driver", "#f87171", 1.20),
+        ("Sage", "Hacker", "#4ade80", 1.05),
+        ("Titan", "Heavy", "#cbd5e1", .90),
+        ("Skye", "Aviator", "#60a5fa", 1.15),
+        ("Ash", "Firefighter", "#f97316", 1.05),
+        ("Iris", "Artist", "#e879f9", 1.00),
+        ("Ghost", "Infiltrator", "#a1a1aa", 1.15),
+        ("Chief", "Leader", "#fbbf24", 1.00),
+        ("Comet", "Athlete", "#22d3ee", 1.20),
+        ("Dune", "Nomad", "#d6a77a", 1.00),
+        ("Storm", "Rescue", "#818cf8", 1.10),
+        ("Chip", "Inventor", "#2dd4bf", 1.00),
+        ("Raven", "Detective", "#64748b", 1.05),
+        ("Sunny", "Helper", "#fde047", 1.00),
     ])
 ]
 
+# ---------------- GAME MODES ----------------
+
 MODES = [
-    {"id":"exploration","name":"Exploration","desc":"Изследвай картата и откривай точки."},
-    {"id":"delivery","name":"Delivery Rush","desc":"Доставяй пакети преди времето да изтече."},
-    {"id":"rescue","name":"Rescue Team","desc":"Събирай екип и спасявай оцелели."},
-    {"id":"construction","name":"Builder Challenge","desc":"Събирай материали и завършвай строежи."},
-    {"id":"racing","name":"Time Trial","desc":"Стигни до целта възможно най-бързо."},
-    {"id":"survival","name":"Survival","desc":"Изпълнявай задачи и оцелявай."},
+    {
+        "id": "exploration",
+        "name": "Exploration",
+        "desc": "Изследвай картата и откривай точки."
+    },
+    {
+        "id": "delivery",
+        "name": "Delivery Rush",
+        "desc": "Доставяй пакети преди времето да изтече."
+    },
+    {
+        "id": "rescue",
+        "name": "Rescue Team",
+        "desc": "Събирай екип и спасявай оцелели."
+    },
+    {
+        "id": "construction",
+        "name": "Builder Challenge",
+        "desc": "Събирай материали и завършвай строежи."
+    },
+    {
+        "id": "racing",
+        "name": "Time Trial",
+        "desc": "Стигни до целта възможно най-бързо."
+    },
+    {
+        "id": "survival",
+        "name": "Survival",
+        "desc": "Изпълнявай задачи и оцелявай."
+    },
 ]
 
+# ---------------- MISSIONS ----------------
+
 MISSION_TEMPLATES = {
-    "exploration": ["Открий наблюдателната кула", "Намери скрития лагер", "Посети стария мост", "Открий 3 контролни точки", "Изследвай северната зона"],
-    "delivery": ["Достави медицинския пакет", "Занеси инструменти до гаража", "Достави хранителни запаси", "Пренеси важен документ", "Завърши експресна доставка"],
-    "rescue": ["Открий изгубения турист", "Помогни на блокиран работник", "Ескортирай екипа до базата", "Събери спасителния комплект", "Активирай спасителния сигнал"],
-    "construction": ["Събери 5 строителни части", "Поправи повредения генератор", "Изгради временен заслон", "Достави дървен материал", "Завърши ремонтната площадка"],
-    "racing": ["Премини през 5 маркера", "Постави нов личен рекорд", "Завърши градския маршрут", "Премини през тунела", "Финиширай без да спираш"],
-    "survival": ["Събери провизии", "Намери безопасна зона", "Активирай радиостанцията", "Събери вода и храна", "Стигни до евакуационната точка"],
+    "exploration": [
+        "Открий наблюдателната кула",
+        "Намери скрития лагер",
+        "Посети стария мост",
+        "Открий 3 контролни точки",
+        "Изследвай северната зона"
+    ],
+    "delivery": [
+        "Достави медицинския пакет",
+        "Занеси инструменти до гаража",
+        "Достави хранителни запаси",
+        "Пренеси важен документ",
+        "Завърши експресна доставка"
+    ],
+    "rescue": [
+        "Открий изгубения турист",
+        "Помогни на блокиран работник",
+        "Ескортирай екипа до базата",
+        "Събери спасителния комплект",
+        "Активирай спасителния сигнал"
+    ],
+    "construction": [
+        "Събери 5 строителни части",
+        "Поправи повредения генератор",
+        "Изгради временен заслон",
+        "Достави дървен материал",
+        "Завърши ремонтната площадка"
+    ],
+    "racing": [
+        "Премини през 5 маркера",
+        "Постави нов личен рекорд",
+        "Завърши градския маршрут",
+        "Премини през тунела",
+        "Финиширай без да спираш"
+    ],
+    "survival": [
+        "Събери провизии",
+        "Намери безопасна зона",
+        "Активирай радиостанцията",
+        "Събери вода и храна",
+        "Стигни до евакуационната точка"
+    ],
 }
 
 rooms = {}
 
+# ---------------- PUBLIC ROOM DATA ----------------
 
 def public_room(code):
     room = rooms.get(code)
+
     if not room:
         return None
 
@@ -79,82 +168,165 @@ def public_room(code):
         "started": room["started"],
     }
 
+# ---------------- WEBSITE ----------------
 
 @app.route("/")
 def index():
-    return render_template("index.html", heroes=HEROES, modes=MODES)
+    return render_template(
+        "index.html",
+        heroes=HEROES,
+        modes=MODES
+    )
+
+# ---------------- MISSION API ----------------
 
 @app.route("/api/mission/<mode>")
 def mission(mode):
     if mode not in MISSION_TEMPLATES:
-        return jsonify({"error":"Unknown mode"}), 404
+        return jsonify({"error": "Unknown mode"}), 404
+
     title = random.choice(MISSION_TEMPLATES[mode])
-    return jsonify({"title": title, "mode": mode, "reward": random.choice([100, 150, 200, 250]), "id": str(uuid4())[:8]})
+
+    return jsonify({
+        "title": title,
+        "mode": mode,
+        "reward": random.choice([100, 150, 200, 250]),
+        "id": str(uuid4())[:8]
+    })
+
+# ---------------- ROOM API ----------------
 
 @app.route("/api/room/<code>")
 def get_room(code):
     data = public_room(code.upper())
-    return (jsonify(data), 200) if data else (jsonify({"error":"Room not found"}), 404)
+
+    if data:
+        return jsonify(data), 200
+
+    return jsonify({"error": "Room not found"}), 404
+
+# ---------------- CREATE ROOM ----------------
 
 @socketio.on("create_room")
 def create_room(data):
     code = uuid4().hex[:5].upper()
+
     mode = data.get("mode", "exploration")
+
     if mode not in MISSION_TEMPLATES:
         mode = "exploration"
+
     with lock:
-        rooms[code] = {"mode": mode, "players": {}, "mission": random.choice(MISSION_TEMPLATES[mode]), "completed": 0, "started": True}
+        rooms[code] = {
+            "mode": mode,
+            "players": {},
+            "mission": random.choice(MISSION_TEMPLATES[mode]),
+            "completed": 0,
+            "started": True
+        }
+
     join_room(code)
+
     emit("room_created", public_room(code))
+
+# ---------------- JOIN ROOM ----------------
 
 @socketio.on("join_room")
 def on_join(data):
     code = str(data.get("code", "")).upper().strip()
     name = str(data.get("name", "Player"))[:16]
-    try:
-    hero = int(data.get("hero", 0))
-except (TypeError, ValueError):
-    hero = 0
 
-hero = max(0, min(hero, len(HEROES) - 1))
+    try:
+        hero = int(data.get("hero", 0))
+    except (TypeError, ValueError):
+        hero = 0
+
+    hero = max(0, min(hero, len(HEROES) - 1))
+
     if not code or code not in rooms:
-        emit("join_error", {"message":"Стаята не е намерена."})
+        emit("join_error", {
+            "message": "Стаята не е намерена."
+        })
         return
-    hero_data = HEROES[hero % len(HEROES)]
+
+    hero_data = HEROES[hero]
     pid = request.sid
+
     with lock:
         rooms[code]["players"][pid] = {
-            "id": pid, "name": name or "Player", "hero": hero_data["name"],
-            "color": hero_data["color"], "x": random.uniform(-3,3), "z": random.uniform(-3,3),
+            "id": pid,
+            "name": name or "Player",
+            "hero": hero_data["name"],
+            "hero_id": hero_data["id"],
+            "role": hero_data["role"],
+            "color": hero_data["color"],
+            "speed": hero_data["speed"],
+            "x": random.uniform(-3, 3),
+            "z": random.uniform(-3, 3),
             "last_seen": time.time()
         }
+
     join_room(code)
+
     emit("room_joined", public_room(code))
     emit("room_update", public_room(code), to=code)
 
+# ---------------- PLAYER MOVEMENT ----------------
+
 @socketio.on("move")
 def on_move(data):
-    code = str(data.get("code","")).upper()
-    if code not in rooms or request.sid not in rooms[code]["players"]:
+    code = str(data.get("code", "")).upper()
+
+    if code not in rooms:
         return
+
+    if request.sid not in rooms[code]["players"]:
+        return
+
+    try:
+        x = float(data.get("x", 0))
+        z = float(data.get("z", 0))
+    except (TypeError, ValueError):
+        return
+
     with lock:
-        p = rooms[code]["players"][request.sid]
-        p["x"] = max(-24, min(24, float(data.get("x", p["x"]))))
-        p["z"] = max(-24, min(24, float(data.get("z", p["z"]))))
-        p["last_seen"] = time.time()
+        player = rooms[code]["players"][request.sid]
+
+        player["x"] = max(-24, min(24, x))
+        player["z"] = max(-24, min(24, z))
+        player["last_seen"] = time.time()
+
     emit("room_update", public_room(code), to=code)
+
+# ---------------- COMPLETE MISSION ----------------
 
 @socketio.on("complete_mission")
 def complete_mission(data):
-    code = str(data.get("code","")).upper()
-    if code not in rooms or request.sid not in rooms[code]["players"]:
+    code = str(data.get("code", "")).upper()
+
+    if code not in rooms:
         return
+
+    if request.sid not in rooms[code]["players"]:
+        return
+
     with lock:
         room = rooms[code]
+
         room["completed"] += 1
-        room["mission"] = random.choice(MISSION_TEMPLATES[room["mode"]])
-    emit("mission_update", {"mission": rooms[code]["mission"], "completed": rooms[code]["completed"]}, to=code)
+        room["mission"] = random.choice(
+            MISSION_TEMPLATES[room["mode"]]
+        )
+
+        update = {
+            "mission": room["mission"],
+            "completed": room["completed"]
+        }
+
+    emit("mission_update", update, to=code)
     emit("room_update", public_room(code), to=code)
+
+# ---------------- DISCONNECT ----------------
 
 @socketio.on("disconnect")
 def on_disconnect():
@@ -162,10 +334,24 @@ def on_disconnect():
         for code, room in list(rooms.items()):
             if request.sid in room["players"]:
                 del room["players"][request.sid]
-                emit("room_update", public_room(code), to=code)
+
                 if not room["players"]:
                     del rooms[code]
+                else:
+                    emit(
+                        "room_update",
+                        public_room(code),
+                        to=code
+                    )
+
                 break
 
+# ---------------- START SERVER ----------------
+
 if __name__ == "__main__":
-    socketio.run(app, host="0.0.0.0", port=5000, debug=True)
+    socketio.run(
+        app,
+        host="0.0.0.0",
+        port=5000,
+        debug=True
+    )
