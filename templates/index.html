@@ -1,4 +1,5 @@
 
+
 <!doctype html>
 <html lang="bg">
 <head>
@@ -40,6 +41,13 @@
       <div class="setup">
         <label>ИМЕ НА ИГРАЧА
           <input id="playerName" maxlength="16" value="Player" placeholder="Твоето име">
+        </label>
+
+        <label>ПОЛ НА ГЕРОЯ
+          <select id="genderSelect">
+            <option value="male">Мъжки герой</option>
+            <option value="female">Женски герой</option>
+          </select>
         </label>
 
         <label>ИЗБЕРИ ГЕРОЙ
@@ -139,9 +147,11 @@ window.GAME_DATA = {
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
 window.THREE = THREE;
 window.THREE.GLTFLoader = GLTFLoader;
+window.SkeletonUtils = SkeletonUtils;
 
 const gameScript = document.createElement("script");
 gameScript.src = "/static/game.js";
@@ -150,6 +160,3 @@ document.body.appendChild(gameScript);
 
 </body>
 </html>
-
-import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
-window.SkeletonUtils = SkeletonUtils;
