@@ -280,7 +280,13 @@ window.THREE.GLTFLoader = GLTFLoader;
 window.SkeletonUtils = SkeletonUtils;
 
 const gameScript = document.createElement("script");
-gameScript.src = "/static/game.js";
+gameScript.src = "/static/game.js?v=10";
+gameScript.onload = () => {
+  document.getElementById("status").textContent = "GAME.JS ЗАРЕДЕН";
+};
+gameScript.onerror = () => {
+  document.getElementById("status").textContent = "ГРЕШКА: GAME.JS НЕ СЕ ЗАРЕДИ";
+};
 document.body.appendChild(gameScript);
 </script>
 
