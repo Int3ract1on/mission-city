@@ -1,5 +1,6 @@
 
 
+
 from flask import Flask, render_template, request, jsonify
 from flask_socketio import SocketIO, join_room, emit
 from uuid import uuid4
@@ -146,6 +147,7 @@ def public_room(code):
                 "role": p["role"],
                 "color": p["color"],
                 "speed": p["speed"],
+                "gender": p["gender"],
                 "x": p["x"],
                 "z": p["z"],
                 "vehicle_id": p["vehicle_id"]
@@ -238,6 +240,11 @@ def on_join(data):
 
     hero = max(0, min(hero, len(HEROES) - 1))
 
+    # Приемаме само две валидни стойности.
+    gender = str(data.get("gender", "male")).lower()
+    if gender not in ("male", "female"):
+        gender = "male"
+
     if not code or code not in rooms:
         emit("join_error", {"message": "Стаята не е намерена."})
         return
@@ -254,6 +261,7 @@ def on_join(data):
             "role": hero_data["role"],
             "color": hero_data["color"],
             "speed": hero_data["speed"],
+            "gender": gender,
             "x": random.uniform(-3, 3),
             "z": random.uniform(-3, 3),
             "vehicle_id": None,
@@ -322,7 +330,6 @@ def enter_vehicle(data):
             emit("vehicle_error", {"message": "Този автомобил вече се управлява."})
             return
 
-        # Приеми актуална позиция, ако клиентът я изпрати.
         try:
             client_x = float(data.get("x", player["x"]))
             client_z = float(data.get("z", player["z"]))
@@ -339,7 +346,6 @@ def enter_vehicle(data):
             player["z"] - vehicle["z"]
         )
 
-        # По-широк толеранс заради забавяне при синхронизацията.
         if distance > 8.0:
             emit("vehicle_error", {
                 "message": "Приближи се още малко до автомобила."
@@ -352,7 +358,6 @@ def enter_vehicle(data):
         player["z"] = vehicle["z"]
         player["last_seen"] = time.time()
 
-    # Потвърждаваме качването и изпращаме новото състояние.
     emit("vehicle_entered", {"vehicle_id": vehicle_id})
     broadcast_room(code)
 
