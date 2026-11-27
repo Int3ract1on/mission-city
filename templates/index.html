@@ -219,6 +219,55 @@ window.GAME_DATA = {
 };
 </script>
 
+  
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const heroes = [
+    ["Nova","Explorer"],["Blaze","Racer"],["Pixel","Engineer"],
+    ["Atlas","Builder"],["Luna","Medic"],["Rex","Guard"],
+    ["Echo","Scout"],["Zed","Pilot"],["Mira","Scientist"],
+    ["Bolt","Mechanic"],["Frost","Survivor"],["Vega","Captain"],
+    ["Cobra","Tracker"],["Kite","Courier"],["Orion","Miner"],
+    ["Juno","Farmer"],["Drift","Driver"],["Sage","Hacker"],
+    ["Titan","Heavy"],["Skye","Aviator"],["Ash","Firefighter"],
+    ["Iris","Artist"],["Ghost","Infiltrator"],["Chief","Leader"],
+    ["Comet","Athlete"],["Dune","Nomad"],["Storm","Rescue"],
+    ["Chip","Inventor"],["Raven","Detective"],["Sunny","Helper"]
+  ];
+
+  const modes = [
+    ["exploration","Изследване"],
+    ["delivery","Доставка"],
+    ["rescue","Спасителна мисия"],
+    ["construction","Строителство"],
+    ["racing","Състезание"],
+    ["survival","Оцеляване"]
+  ];
+
+  const heroSelect = document.getElementById("heroSelect");
+  const modeSelect = document.getElementById("modeSelect");
+
+  heroSelect.replaceChildren();
+  modeSelect.replaceChildren();
+
+  heroes.forEach((hero, i) => {
+    const option = document.createElement("option");
+    option.value = i;
+    option.textContent = hero[0] + " — " + hero[1];
+    heroSelect.add(option);
+  });
+
+  modes.forEach(mode => {
+    const option = document.createElement("option");
+    option.value = mode[0];
+    option.textContent = mode[1];
+    modeSelect.add(option);
+  });
+
+  heroSelect.dispatchEvent(new Event("change"));
+});
+</script>
+
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
 <script type="module">
