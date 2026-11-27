@@ -4,7 +4,46 @@
 "use strict";
 
 const DATA = window.GAME_DATA || {};
-const HEROES = DATA.heroes || [];
+
+const DEFAULT_HEROES = [
+["Nova","Explorer","#55d6ff",1.10],
+["Blaze","Racer","#ff554f",1.20],
+["Pixel","Engineer","#a78bfa",1.00],
+["Atlas","Builder","#f59e0b",0.95],
+["Luna","Medic","#f9a8d4",1.00],
+["Rex","Guard","#94a3b8",1.05],
+["Echo","Scout","#34d399",1.15],
+["Zed","Pilot","#facc15",1.15],
+["Mira","Scientist","#c084fc",1.00],
+["Bolt","Mechanic","#fb923c",1.10],
+["Frost","Survivor","#7dd3fc",1.00],
+["Vega","Captain","#e879f9",1.05],
+["Cobra","Tracker","#a3e635",1.15],
+["Kite","Courier","#38bdf8",1.20],
+["Orion","Miner","#d4d4d8",0.95],
+["Juno","Farmer","#86efac",1.00],
+["Drift","Driver","#f87171",1.20],
+["Sage","Hacker","#4ade80",1.05],
+["Titan","Heavy","#cbd5e1",0.90],
+["Skye","Aviator","#60a5fa",1.15],
+["Ash","Firefighter","#f97316",1.05],
+["Iris","Artist","#e879f9",1.00],
+["Ghost","Infiltrator","#a1a1aa",1.15],
+["Chief","Leader","#fbbf24",1.00],
+["Comet","Athlete","#22d3ee",1.20],
+["Dune","Nomad","#d6a77a",1.00],
+["Storm","Rescue","#818cf8",1.10],
+["Chip","Inventor","#2dd4bf",1.00],
+["Raven","Detective","#64748b",1.05],
+["Sunny","Helper","#fde047",1.00]
+].map((h,i)=>({
+ id:i,name:h[0],role:h[1],color:h[2],speed:h[3]
+}));
+
+const HEROES = Array.isArray(DATA.heroes) && DATA.heroes.length
+ ? DATA.heroes
+ : DEFAULT_HEROES;
+
 const MODES = DATA.modes || [];
 const $ = id => document.getElementById(id);
 
