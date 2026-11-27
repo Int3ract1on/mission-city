@@ -1,4 +1,5 @@
 
+
 from flask import Flask, render_template, request, jsonify
 from flask_socketio import SocketIO, join_room, emit
 from uuid import uuid4
@@ -17,8 +18,6 @@ socketio = SocketIO(
 )
 
 lock = Lock()
-
-# ---------------- HEROES ----------------
 
 HEROES = [
     {"id": i, "name": name, "role": role, "color": color, "speed": speed}
@@ -56,8 +55,6 @@ HEROES = [
     ])
 ]
 
-# ---------------- GAME MODES ----------------
-
 MODES = [
     {"id": "exploration", "name": "Exploration", "desc": "Изследвай картата и откривай точки."},
     {"id": "delivery", "name": "Delivery Rush", "desc": "Доставяй пакети преди времето да изтече."},
@@ -66,8 +63,6 @@ MODES = [
     {"id": "racing", "name": "Time Trial", "desc": "Стигни до целта възможно най-бързо."},
     {"id": "survival", "name": "Survival", "desc": "Изпълнявай задачи и оцелявай."},
 ]
-
-# ---------------- MISSIONS ----------------
 
 MISSION_TEMPLATES = {
     "exploration": [
@@ -114,8 +109,6 @@ MISSION_TEMPLATES = {
     ],
 }
 
-# ---------------- VEHICLES ----------------
-
 VEHICLE_TEMPLATES = [
     {"id": "car_sport", "name": "Sport", "color": "#e63946", "x": -8, "z": -10},
     {"id": "car_suv", "name": "SUV", "color": "#2878b5", "x": 0, "z": -10},
@@ -126,24 +119,18 @@ VEHICLE_TEMPLATES = [
 
 rooms = {}
 
+
 def create_vehicles():
     vehicles = {}
-
     for template in VEHICLE_TEMPLATES:
         vehicle = dict(template)
-        vehicle.update({
-            "rotation": 0.0,
-            "driver": None
-        })
+        vehicle.update({"rotation": 0.0, "driver": None})
         vehicles[vehicle["id"]] = vehicle
-
     return vehicles
 
-# ---------------- PUBLIC ROOM DATA ----------------
 
 def public_room(code):
     room = rooms.get(code)
-
     if not room:
         return None
 
@@ -165,42 +152,34 @@ def public_room(code):
             }
             for p in room["players"].values()
         ],
-        "vehicles": [
-            dict(v)
-            for v in room["vehicles"].values()
-        ],
+        "vehicles": [dict(v) for v in room["vehicles"].values()],
         "mission": room["mission"],
         "completed": room["completed"],
         "started": room["started"],
     }
+
 
 def broadcast_room(code):
     data = public_room(code)
     if data:
         socketio.emit("room_update", data, to=code)
 
+
 def release_player_vehicle(room, player):
     vehicle_id = player.get("vehicle_id")
 
     if vehicle_id and vehicle_id in room["vehicles"]:
         vehicle = room["vehicles"][vehicle_id]
-
         if vehicle["driver"] == player["id"]:
             vehicle["driver"] = None
 
     player["vehicle_id"] = None
 
-# ---------------- WEBSITE ----------------
 
 @app.route("/")
 def index():
-    return render_template(
-        "index.html",
-        heroes=HEROES,
-        modes=MODES
-    )
+    return render_template("index.html", heroes=HEROES, modes=MODES)
 
-# ---------------- MISSION API ----------------
 
 @app.route("/api/mission/<mode>")
 def mission(mode):
@@ -214,24 +193,19 @@ def mission(mode):
         "id": str(uuid4())[:8]
     })
 
-# ---------------- ROOM API ----------------
 
 @app.route("/api/room/<code>")
 def get_room(code):
     data = public_room(code.upper())
-
     if data:
         return jsonify(data), 200
-
     return jsonify({"error": "Room not found"}), 404
 
-# ---------------- CREATE ROOM ----------------
 
 @socketio.on("create_room")
 def create_room(data):
     data = data or {}
     code = uuid4().hex[:5].upper()
-
     mode = data.get("mode", "exploration")
 
     if mode not in MISSION_TEMPLATES:
@@ -250,7 +224,6 @@ def create_room(data):
     join_room(code)
     emit("room_created", public_room(code))
 
-# ---------------- JOIN ROOM ----------------
 
 @socketio.on("join_room")
 def on_join(data):
@@ -291,7 +264,6 @@ def on_join(data):
     emit("room_joined", public_room(code))
     broadcast_room(code)
 
-# ---------------- PLAYER MOVEMENT ----------------
 
 @socketio.on("move")
 def on_move(data):
@@ -322,7 +294,6 @@ def on_move(data):
 
     broadcast_room(code)
 
-# ---------------- ENTER VEHICLE ----------------
 
 @socketio.on("enter_vehicle")
 def enter_vehicle(data):
@@ -351,24 +322,40 @@ def enter_vehicle(data):
             emit("vehicle_error", {"message": "Този автомобил вече се управлява."})
             return
 
+        # Приеми актуална позиция, ако клиентът я изпрати.
+        try:
+            client_x = float(data.get("x", player["x"]))
+            client_z = float(data.get("z", player["z"]))
+        except (TypeError, ValueError):
+            client_x = player["x"]
+            client_z = player["z"]
+
+        if math.isfinite(client_x) and math.isfinite(client_z):
+            player["x"] = max(-24, min(24, client_x))
+            player["z"] = max(-24, min(24, client_z))
+
         distance = math.hypot(
             player["x"] - vehicle["x"],
             player["z"] - vehicle["z"]
         )
 
-        if distance > 4.5:
-            emit("vehicle_error", {"message": "Приближи се до автомобила."})
+        # По-широк толеранс заради забавяне при синхронизацията.
+        if distance > 8.0:
+            emit("vehicle_error", {
+                "message": "Приближи се още малко до автомобила."
+            })
             return
 
         vehicle["driver"] = request.sid
         player["vehicle_id"] = vehicle_id
         player["x"] = vehicle["x"]
         player["z"] = vehicle["z"]
+        player["last_seen"] = time.time()
 
+    # Потвърждаваме качването и изпращаме новото състояние.
     emit("vehicle_entered", {"vehicle_id": vehicle_id})
     broadcast_room(code)
 
-# ---------------- EXIT VEHICLE ----------------
 
 @socketio.on("exit_vehicle")
 def exit_vehicle(data):
@@ -397,7 +384,6 @@ def exit_vehicle(data):
     emit("vehicle_exited", {})
     broadcast_room(code)
 
-# ---------------- DRIVE VEHICLE ----------------
 
 @socketio.on("drive_vehicle")
 def drive_vehicle(data):
@@ -438,25 +424,19 @@ def drive_vehicle(data):
 
     broadcast_room(code)
 
-# ---------------- COMPLETE MISSION ----------------
 
 @socketio.on("complete_mission")
 def complete_mission(data):
     data = data or {}
     code = str(data.get("code", "")).upper()
 
-    if code not in rooms:
-        return
-
-    if request.sid not in rooms[code]["players"]:
+    if code not in rooms or request.sid not in rooms[code]["players"]:
         return
 
     with lock:
         room = rooms[code]
         room["completed"] += 1
-        room["mission"] = random.choice(
-            MISSION_TEMPLATES[room["mode"]]
-        )
+        room["mission"] = random.choice(MISSION_TEMPLATES[room["mode"]])
 
         update = {
             "mission": room["mission"],
@@ -466,7 +446,6 @@ def complete_mission(data):
     socketio.emit("mission_update", update, to=code)
     broadcast_room(code)
 
-# ---------------- DISCONNECT ----------------
 
 @socketio.on("disconnect")
 def on_disconnect():
@@ -484,7 +463,6 @@ def on_disconnect():
 
                 break
 
-# ---------------- START SERVER ----------------
 
 if __name__ == "__main__":
     socketio.run(
