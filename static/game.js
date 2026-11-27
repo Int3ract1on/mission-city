@@ -44,11 +44,22 @@ const HEROES = Array.isArray(DATA.heroes) && DATA.heroes.length
  ? DATA.heroes
  : DEFAULT_HEROES;
 
-const MODES = DATA.modes || [];
+const MODES = Array.isArray(DATA.modes) && DATA.modes.length
+ ? DATA.modes
+ : [
+  {id:"exploration",name:"Изследване"},
+  {id:"delivery",name:"Доставка"},
+  {id:"rescue",name:"Спасителна мисия"},
+  {id:"construction",name:"Строителство"},
+  {id:"racing",name:"Състезание"},
+  {id:"survival",name:"Оцеляване"}
+ ];
 const $ = id => document.getElementById(id);
 
 const host = $("gameCanvas");
-if (!host || !window.THREE || !window.io) return;
+if (!host) return;
+
+const THREE = window.THREE;
 
 const THREE = window.THREE;
 const GLTFLoader = THREE.GLTFLoader;
@@ -1256,6 +1267,12 @@ if($("joinBtn")) $("joinBtn").addEventListener("click",joinRoom);
 if($("completeBtn")) $("completeBtn").addEventListener("click",completeMission);
 
 fillMenus();
+
+if (!THREE || !window.io) {
+ setStatus("Грешка при зареждане на 3D системата. Менютата са заредени.");
+ return;
+}
+
 initThree();
 
 })();
