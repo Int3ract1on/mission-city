@@ -859,11 +859,41 @@ function joinCurrentRoom() {
  });
 }
 
+
 function createRoom() {
- connectSocket();
- setStatus("Създаване на стая...");
- socket.emit("create_room",{mode:$("modeSelect")?.value||"exploration"});
+  if (!window.io) {
+    setStatus("Грешка: Socket.IO не е зареден.");
+    return;
+  }
+
+  const btn = $("createBtn");
+  if (btn) btn.disabled = true;
+
+  setStatus("Свързване със сървъра...");
+
+  try {
+    connectSocket();
+
+    const sendCreateRequest = () => {
+      setStatus("Създаване на стая...");
+
+      socket.emit("create_room", {
+        mode: $("modeSelect")?.value || "exploration"
+      });
+    };
+
+    if (socket.connected) {
+      sendCreateRequest();
+    } else {
+      socket.once("connect", sendCreateRequest);
+    }
+  } catch (error) {
+    console.error("Create room error:", error);
+    setStatus("Грешка при създаване на стаята.");
+    if (btn) btn.disabled = false;
+  }
 }
+
 
 function joinRoom() {
  const code=($("roomCode")?.value||"").trim().toUpperCase();
